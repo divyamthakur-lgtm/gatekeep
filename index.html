@@ -29,6 +29,7 @@
         <nav class="quiet-nav" aria-label="Game Menu">
           <button id="btn-help" class="quiet-link">Rules</button>
           <button id="btn-stats" class="quiet-link">Record</button>
+          <button id="btn-auth" class="quiet-link quiet-auth">Sign In</button>
           <button id="btn-sound" class="quiet-link quiet-sound" title="Toggle Sound" aria-label="Toggle Sound">
             <span id="icon-sound-on">Sound On</span>
             <span id="icon-sound-off" class="hidden">Muted</span>
@@ -252,8 +253,51 @@
     </div>
   </div>
 
+  <!-- Email Sign-In & Cloud Sync Modal -->
+  <div id="modal-auth" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-sheet">
+      <button class="modal-x" data-close aria-label="Close">&times;</button>
+      <div class="modal-kicker">MEMBERSHIP PASS</div>
+      <h2 id="auth-title" class="modal-heading">Sync Your Streak</h2>
+
+      <!-- Signed-Out View -->
+      <div id="auth-logged-out">
+        <p class="modal-intro">Sign in with email to keep your streak and door record synced across phone and desktop. Playing as a guest still saves locally.</p>
+
+        <div id="auth-unconfigured" class="auth-notice hidden">
+          Cloud sync is ready to activate — add your free Supabase URL &amp; anon key to <code>supabase-config.js</code>.
+        </div>
+
+        <form id="auth-form" class="auth-form" autocomplete="on">
+          <label class="auth-label" for="auth-email">EMAIL</label>
+          <input id="auth-email" class="auth-input" type="email" placeholder="you@example.com" required autocomplete="email" />
+
+          <label class="auth-label" for="auth-password">PASSWORD</label>
+          <input id="auth-password" class="auth-input" type="password" placeholder="At least 6 characters" minlength="6" required autocomplete="current-password" />
+
+          <div id="auth-message" class="auth-message" role="alert"></div>
+
+          <div class="auth-actions">
+            <button type="submit" id="btn-auth-submit" class="btn-brass-flat full-width">Sign In</button>
+            <button type="button" id="btn-auth-toggle" class="auth-switch">Need an account? Create one</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Signed-In View -->
+      <div id="auth-logged-in" class="hidden">
+        <p class="modal-intro">Signed in as <strong id="auth-user-email" class="auth-email-display"></strong>. Your streak and tonight’s progress sync automatically across devices.</p>
+        <button type="button" id="btn-sign-out" class="btn-outline-flat full-width">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
   <audio id="bg-music" src="assets/bg-music.mp3" loop preload="auto"></audio>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth.js"></script>
   <script src="dictionary.js"></script>
   <script src="rules.js"></script>
   <script src="audio.js"></script>

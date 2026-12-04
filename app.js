@@ -71,6 +71,7 @@
 
     btnHelp: document.getElementById('btn-help'),
     btnStats: document.getElementById('btn-stats'),
+    btnAuth: document.getElementById('btn-auth'),
     btnArchive: document.getElementById('btn-archive'),
     btnSound: document.getElementById('btn-sound'),
     iconSoundOn: document.getElementById('icon-sound-on'),
@@ -78,8 +79,21 @@
 
     modalHelp: document.getElementById('modal-help'),
     modalStats: document.getElementById('modal-stats'),
+    modalAuth: document.getElementById('modal-auth'),
     modalArchive: document.getElementById('modal-archive'),
     archiveList: document.getElementById('archive-list'),
+
+    authLoggedOut: document.getElementById('auth-logged-out'),
+    authLoggedIn: document.getElementById('auth-logged-in'),
+    authUnconfigured: document.getElementById('auth-unconfigured'),
+    authForm: document.getElementById('auth-form'),
+    authEmail: document.getElementById('auth-email'),
+    authPassword: document.getElementById('auth-password'),
+    authMessage: document.getElementById('auth-message'),
+    btnAuthSubmit: document.getElementById('btn-auth-submit'),
+    btnAuthToggle: document.getElementById('btn-auth-toggle'),
+    authUserEmail: document.getElementById('auth-user-email'),
+    btnSignOut: document.getElementById('btn-sign-out'),
 
     statPlayed: document.getElementById('stat-played'),
     statWinrate: document.getElementById('stat-winrate'),
@@ -112,8 +126,67 @@
     }
   }
 
+  const AUTH = window.GATEKEEP_AUTH;
+  let authMode = 'signin'; // 'signin' | 'signup'
+
+  function syncCloud() {
+    if (!AUTH || !AUTH.getUser()) return;
+    const stats = loadStats();
+    const dailyToPush = state && state.isDaily ? state : null;
+    AUTH.pushProgress(stats, todayKey, dailyToPush);
+  }
+
+  function mergeStats(local, remote) {
+    if (!remote || typeof remote !== 'object') return local;
+    const solvedSet = new Set([...(local.solvedIds || []), ...(remote.solvedIds || [])]);
+    const useRemoteTotals = (remote.played || 0) > (local.played || 0);
+    return {
+      played: Math.max(local.played || 0, remote.played || 0),
+      wins: Math.max(local.wins || 0, remote.wins || 0),
+      streak: useRemoteTotals ? (remote.streak || 0) : Math.max(local.streak || 0, remote.streak || 0),
+      maxStreak: Math.max(local.maxStreak || 0, remote.maxStreak || 0),
+      totalWinProbes: useRemoteTotals ? (remote.totalWinProbes || 0) : Math.max(local.totalWinProbes || 0, remote.totalWinProbes || 0),
+      lastWonDate: [local.lastWonDate, remote.lastWonDate].filter(Boolean).sort().pop() || null,
+      solvedIds: Array.from(solvedSet)
+    };
+  }
+
+  async function handleAuthUserChange(user) {
+    if (user) {
+      el.btnAuth.textContent = 'Account';
+      el.btnAuth.classList.add('is-signed-in');
+      el.authUserEmail.textContent = user.email || '';
+      el.authLoggedOut.classList.add('hidden');
+      el.authLoggedIn.classList.remove('hidden');
+
+      const remote = await AUTH.pullProgress();
+      if (remote) {
+        const merged = mergeStats(loadStats(), remote.stats);
+        localStorage.setItem('bouncer_stats', JSON.stringify(merged));
+
+        // If cloud has today's progress with more probes or finished status, restore it
+        if (remote.daily_date === todayKey && remote.daily_state && state && state.isDaily) {
+          const rState = remote.daily_state;
+          const rDone = rState.status === 'won' || rState.status === 'lost';
+          const lDone = state.status === 'won' || state.status === 'lost';
+          if ((rDone && !lDone) || (!lDone && (rState.probes?.length || 0) > state.probes.length)) {
+            localStorage.setItem(getStorageKey(true, todayInfo.rule.id), JSON.stringify(rState));
+            loadGame(todayInfo.ruleIndex, todayInfo.nightNumber, true);
+          }
+        }
+      }
+      syncCloud();
+    } else {
+      el.btnAuth.textContent = 'Sign In';
+      el.btnAuth.classList.remove('is-signed-in');
+      el.authLoggedOut.classList.remove('hidden');
+      el.authLoggedIn.classList.add('hidden');
+    }
+  }
+
   function saveStats(stats) {
     localStorage.setItem('bouncer_stats', JSON.stringify(stats));
+    syncCloud();
   }
 
   function getStorageKey(isDaily, ruleId) {
@@ -136,6 +209,7 @@
   function saveState() {
     if (!state) return;
     localStorage.setItem(getStorageKey(state.isDaily, state.ruleId), JSON.stringify(state));
+    syncCloud();
   }
 
   function loadGame(ruleIndex, nightNumber, isDaily) {
@@ -579,7 +653,9 @@
   }
 
   function closeModals() {
-    [el.modalHelp, el.modalStats, el.modalArchive].forEach((m) => m.classList.add('hidden'));
+    [el.modalHelp, el.modalStats, el.modalAuth, el.modalArchive].forEach((m) => {
+      if (m) m.classList.add('hidden');
+    });
   }
 
   function syncSoundIcon() {
@@ -610,6 +686,58 @@
     openModal(el.modalStats);
   });
 
+  el.btnAuth.addEventListener('click', () => {
+    el.authMessage.textContent = '';
+    el.authMessage.classList.remove('is-ok');
+    const configured = AUTH && AUTH.isConfigured();
+    el.authUnconfigured.classList.toggle('hidden', configured);
+    el.btnAuthSubmit.disabled = !configured;
+    openModal(el.modalAuth);
+  });
+
+  el.btnAuthToggle.addEventListener('click', () => {
+    authMode = authMode === 'signin' ? 'signup' : 'signin';
+    el.authMessage.textContent = '';
+    el.authMessage.classList.remove('is-ok');
+    el.btnAuthSubmit.textContent = authMode === 'signin' ? 'Sign In' : 'Create Account';
+    el.btnAuthToggle.textContent = authMode === 'signin'
+      ? 'Need an account? Create one'
+      : 'Already have an account? Sign in';
+    el.authPassword.autocomplete = authMode === 'signin' ? 'current-password' : 'new-password';
+  });
+
+  el.authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!AUTH || !AUTH.isConfigured()) return;
+    const email = el.authEmail.value.trim();
+    const password = el.authPassword.value;
+    el.authMessage.textContent = '';
+    el.authMessage.classList.remove('is-ok');
+    el.btnAuthSubmit.disabled = true;
+
+    const res = authMode === 'signin'
+      ? await AUTH.signIn(email, password)
+      : await AUTH.signUp(email, password);
+
+    el.btnAuthSubmit.disabled = false;
+
+    if (res.error) {
+      el.authMessage.textContent = res.error;
+    } else if (res.needsConfirmation) {
+      el.authMessage.classList.add('is-ok');
+      el.authMessage.textContent = 'Check your inbox to confirm your email, then sign in.';
+    } else {
+      el.authPassword.value = '';
+      closeModals();
+    }
+  });
+
+  el.btnSignOut.addEventListener('click', async () => {
+    if (!AUTH) return;
+    await AUTH.signOut();
+    closeModals();
+  });
+
   el.btnSound.addEventListener('click', () => {
     SFX.toggleMute();
     syncSoundIcon();
@@ -627,6 +755,7 @@
   // Boot — strictly 1 Daily Challenge per day (365-day date-seeded bank)
   syncSoundIcon();
   loadGame(todayInfo.ruleIndex, todayInfo.nightNumber, true);
+  if (AUTH) AUTH.init(handleAuthUserChange);
   updateCountdown();
   setInterval(updateCountdown, 1000);
 

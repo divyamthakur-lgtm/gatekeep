@@ -871,6 +871,95 @@ html, body {
 
 .music-credit a:hover { color: var(--brass); }
 
+/* Email Auth Modal Controls */
+.quiet-auth.is-signed-in {
+  color: var(--brass-bright);
+}
+
+.auth-notice {
+  padding: 10px 12px;
+  border-left: 2px solid var(--brass);
+  background: #120f0b;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  line-height: 1.45;
+}
+
+.auth-notice code {
+  font-family: var(--font-mono);
+  color: var(--brass-bright);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.auth-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid rgba(239, 233, 220, 0.24);
+  padding: 8px 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.auth-input:focus {
+  border-bottom-color: var(--brass);
+}
+
+.auth-message {
+  margin-top: 12px;
+  min-height: 18px;
+  font-size: 0.8rem;
+  color: #e08282;
+  line-height: 1.4;
+}
+
+.auth-message.is-ok {
+  color: #7ee0a8;
+}
+
+.auth-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-switch {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-switch:hover { color: var(--brass-bright); }
+
+.auth-email-display {
+  color: var(--brass-bright);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
 .stats-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
