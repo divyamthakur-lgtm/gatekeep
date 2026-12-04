@@ -237,6 +237,25 @@
       </div>
 
       <div class="stat-foot">Average probes on entry: <strong id="stat-avg-probes">&mdash;</strong></div>
+
+      <!-- Monthly Attendance Calendar -->
+      <div class="calendar-block">
+        <div class="calendar-head">
+          <button type="button" id="btn-cal-prev" class="cal-nav-btn" aria-label="Previous month">&lsaquo;</button>
+          <span id="cal-month-label" class="cal-month-label">December 2026</span>
+          <button type="button" id="btn-cal-next" class="cal-nav-btn" aria-label="Next month">&rsaquo;</button>
+        </div>
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+        <div class="cal-legend">
+          <span><i class="leg-dot leg-won"></i> Admitted</span>
+          <span><i class="leg-dot leg-lost"></i> Turned Away</span>
+          <span><i class="leg-dot leg-today"></i> Today</span>
+        </div>
+      </div>
+
       <button class="btn-outline-flat full-width" data-close>Close</button>
     </div>
   </div>

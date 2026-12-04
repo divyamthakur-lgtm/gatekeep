@@ -99,7 +99,12 @@
     statWinrate: document.getElementById('stat-winrate'),
     statStreak: document.getElementById('stat-streak'),
     statMaxStreak: document.getElementById('stat-max-streak'),
-    statAvgProbes: document.getElementById('stat-avg-probes')
+    statAvgProbes: document.getElementById('stat-avg-probes'),
+
+    calMonthLabel: document.getElementById('cal-month-label'),
+    calGrid: document.getElementById('cal-grid'),
+    btnCalPrev: document.getElementById('btn-cal-prev'),
+    btnCalNext: document.getElementById('btn-cal-next')
   };
 
   // Current game state
@@ -112,18 +117,14 @@
 
   function loadStats() {
     try {
-      return JSON.parse(localStorage.getItem('bouncer_stats')) || {
-        played: 0,
-        wins: 0,
-        streak: 0,
-        maxStreak: 0,
-        totalWinProbes: 0,
-        lastWonDate: null,
-        solvedIds: []
-      };
-    } catch {
-      return { played: 0, wins: 0, streak: 0, maxStreak: 0, totalWinProbes: 0, lastWonDate: null, solvedIds: [] };
-    }
+      const parsed = JSON.parse(localStorage.getItem('bouncer_stats'));
+      if (parsed && typeof parsed === 'object') {
+        if (!parsed.history || typeof parsed.history !== 'object') parsed.history = {};
+        if (!Array.isArray(parsed.solvedIds)) parsed.solvedIds = [];
+        return parsed;
+      }
+    } catch {}
+    return { played: 0, wins: 0, streak: 0, maxStreak: 0, totalWinProbes: 0, lastWonDate: null, solvedIds: [], history: {} };
   }
 
   const AUTH = window.GATEKEEP_AUTH;
@@ -139,6 +140,7 @@
   function mergeStats(local, remote) {
     if (!remote || typeof remote !== 'object') return local;
     const solvedSet = new Set([...(local.solvedIds || []), ...(remote.solvedIds || [])]);
+    const mergedHistory = { ...(remote.history || {}), ...(local.history || {}) };
     const useRemoteTotals = (remote.played || 0) > (local.played || 0);
     return {
       played: Math.max(local.played || 0, remote.played || 0),
@@ -147,7 +149,8 @@
       maxStreak: Math.max(local.maxStreak || 0, remote.maxStreak || 0),
       totalWinProbes: useRemoteTotals ? (remote.totalWinProbes || 0) : Math.max(local.totalWinProbes || 0, remote.totalWinProbes || 0),
       lastWonDate: [local.lastWonDate, remote.lastWonDate].filter(Boolean).sort().pop() || null,
-      solvedIds: Array.from(solvedSet)
+      solvedIds: Array.from(solvedSet),
+      history: mergedHistory
     };
   }
 
@@ -529,6 +532,10 @@
       }
       if (state.isDaily) {
         stats.played++;
+        stats.history[todayKey] = {
+          status: won ? 'won' : 'lost',
+          probes: getUserProbeCount()
+        };
         if (won) {
           stats.wins++;
           stats.totalWinProbes += getUserProbeCount();
@@ -609,13 +616,72 @@
     el.countdownTimer.textContent = `${h}:${m}:${s}`;
   }
 
+  const nowDate = new Date();
+  let calViewYear = nowDate.getFullYear();
+  let calViewMonth = nowDate.getMonth();
+
+  function renderCalendar(stats) {
+    const history = stats.history || {};
+    const monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    el.calMonthLabel.textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
+
+    const isCurrentMonth = calViewYear === nowDate.getFullYear() && calViewMonth === nowDate.getMonth();
+    el.btnCalNext.disabled = isCurrentMonth;
+
+    const firstWeekday = new Date(calViewYear, calViewMonth, 1).getDay();
+    const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+
+    el.calGrid.innerHTML = '';
+
+    for (let i = 0; i < firstWeekday; i++) {
+      const blank = document.createElement('div');
+      blank.className = 'cal-day is-empty';
+      el.calGrid.appendChild(blank);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const cell = document.createElement('div');
+      cell.className = 'cal-day';
+      cell.textContent = day;
+
+      const entry = history[key];
+      if (entry && entry.status === 'won') {
+        cell.classList.add('is-won');
+        cell.title = `${key}: Admitted (${entry.probes} probe${entry.probes === 1 ? '' : 's'})`;
+      } else if (entry && entry.status === 'lost') {
+        cell.classList.add('is-lost');
+        cell.title = `${key}: Turned Away`;
+      } else if (key > todayKey) {
+        cell.classList.add('is-future');
+      } else {
+        cell.title = `${key}: Not played`;
+      }
+
+      if (key === todayKey) {
+        cell.classList.add('is-today');
+      }
+
+      el.calGrid.appendChild(cell);
+    }
+  }
+
   function renderStatsModal() {
     const stats = loadStats();
+    // Backfill today's entry if user already finished today before calendar was added
+    if (state && state.isDaily && (state.status === 'won' || state.status === 'lost') && !stats.history[todayKey]) {
+      stats.history[todayKey] = { status: state.status, probes: getUserProbeCount() };
+      saveStats(stats);
+    }
     el.statPlayed.textContent = stats.played;
     el.statWinrate.textContent = stats.played ? `${Math.round((stats.wins / stats.played) * 100)}%` : '0%';
     el.statStreak.textContent = stats.streak;
     el.statMaxStreak.textContent = stats.maxStreak;
     el.statAvgProbes.textContent = stats.wins ? (stats.totalWinProbes / stats.wins).toFixed(1) : '—';
+    renderCalendar(stats);
   }
 
   function renderArchiveModal() {
@@ -682,8 +748,29 @@
 
   el.btnHelp.addEventListener('click', () => openModal(el.modalHelp));
   el.btnStats.addEventListener('click', () => {
+    calViewYear = nowDate.getFullYear();
+    calViewMonth = nowDate.getMonth();
     renderStatsModal();
     openModal(el.modalStats);
+  });
+
+  el.btnCalPrev.addEventListener('click', () => {
+    calViewMonth--;
+    if (calViewMonth < 0) {
+      calViewMonth = 11;
+      calViewYear--;
+    }
+    renderCalendar(loadStats());
+  });
+
+  el.btnCalNext.addEventListener('click', () => {
+    if (calViewYear === nowDate.getFullYear() && calViewMonth === nowDate.getMonth()) return;
+    calViewMonth++;
+    if (calViewMonth > 11) {
+      calViewMonth = 0;
+      calViewYear++;
+    }
+    renderCalendar(loadStats());
   });
 
   el.btnAuth.addEventListener('click', () => {
