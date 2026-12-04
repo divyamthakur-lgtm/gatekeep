@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GATEKEEP — Daily Club Rule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,500;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-split">
+    <!-- LEFT: Full-Bleed Noir Doorway & Interactive Prompt -->
+    <section id="club-stage" class="scene-pane state-idle" aria-label="Club Entrance">
+      <!-- Top Editorial Title & Minimal Controls (floating directly over dark wall) -->
+      <header class="scene-header">
+        <div class="brand-lockup">
+          <h1 class="brand-title">GATEKEEP</h1>
+          <div class="brand-meta">
+            <span id="night-badge" class="meta-night">NIGHT NO. 1</span>
+            <span class="meta-dot">&middot;</span>
+            <span id="club-name" class="meta-club">The Green Glass Lounge</span>
+            <span class="meta-dot">&middot;</span>
+            <span id="difficulty-badge" class="meta-diff">Mild</span>
+          </div>
+        </div>
+
+        <nav class="quiet-nav" aria-label="Game Menu">
+          <button id="btn-help" class="quiet-link">Rules</button>
+          <button id="btn-stats" class="quiet-link">Record</button>
+          <button id="btn-sound" class="quiet-link quiet-sound" title="Toggle Sound" aria-label="Toggle Sound">
+            <span id="icon-sound-on">Sound On</span>
+            <span id="icon-sound-off" class="hidden">Muted</span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Practice Strip (inline, unboxed) -->
+      <div id="practice-banner" class="practice-line hidden">
+        <span>Archive Night (practice only)</span>
+        <button id="btn-back-today" class="text-btn">Back to Tonight &rarr;</button>
+      </div>
+
+      <!-- Seamless Noir Illustration -->
+      <div class="artwork-wrap">
+        <img src="assets/bouncer-closed.jpg" alt="Club bouncer guarding the closed speakeasy door behind a velvet rope" class="stage-art art-closed" />
+        <img src="assets/bouncer-open.jpg" alt="Bouncer stepping aside with the speakeasy door open and velvet rope unhooked" class="stage-art art-open" />
+        <div class="art-fade-top" aria-hidden="true"></div>
+        <div class="art-fade-bottom" aria-hidden="true"></div>
+        <div class="art-fade-right" aria-hidden="true"></div>
+
+        <!-- Rubber Ink Stamp Overlay -->
+        <div id="verdict-stamp" class="ink-stamp" aria-live="polite"></div>
+      </div>
+
+      <!-- Bottom Interactive Dock (open editorial layout, no box borders) -->
+      <div class="scene-dock">
+        <p id="bouncer-speech" class="bouncer-quote">
+          “Tonight’s policy is strict. Pitch me a word to test the door — or step up when you’ve figured out the rule.”
+        </p>
+
+        <!-- Probe Input (clean underline typewriter prompt) -->
+        <div id="probe-controls" class="probe-area">
+          <form id="probe-form" autocomplete="off">
+            <div class="typewriter-line">
+              <input
+                id="probe-input"
+                type="text"
+                maxlength="24"
+                placeholder="Type a word to pitch..."
+                aria-label="Enter a word to test"
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <button type="submit" id="btn-pitch" class="btn-brass-flat">PITCH &crarr;</button>
+            </div>
+
+            <div class="probe-footer">
+              <div class="probe-stats">
+                <span>PROBES <strong id="probe-count">0</strong>/<span id="probe-max">15</span></span>
+                <span class="sep">&middot;</span>
+                <span>CHECKS LEFT <strong id="exam-tries">2</strong></span>
+                <span class="sep">&middot;</span>
+                <button type="button" id="btn-hint" class="inline-action" disabled>
+                  Hint in 5 probes
+                </button>
+              </div>
+
+              <button type="button" id="btn-start-exam" class="btn-challenge">
+                I Know the Rule &mdash; Test Me &rarr;
+              </button>
+            </div>
+
+            <div id="hint-box" class="hint-whisper hidden">
+              <span class="hint-tag">OVERHEARD:</span>
+              <span id="hint-text"></span>
+            </div>
+            <div id="input-error" class="form-error" role="alert"></div>
+          </form>
+        </div>
+
+        <!-- 5-Guest Door Check (tactile paper slip over the doorway) -->
+        <div id="exam-panel" class="exam-slip hidden" aria-live="polite">
+          <div class="exam-slip-top">
+            <span class="exam-kicker">DOOR CHECK &middot; GUEST <span id="exam-step-num">1</span> OF 5</span>
+            <div id="exam-dots" class="exam-progress" aria-label="Progress">
+              <span class="exam-pip"></span>
+              <span class="exam-pip"></span>
+              <span class="exam-pip"></span>
+              <span class="exam-pip"></span>
+              <span class="exam-pip"></span>
+            </div>
+          </div>
+
+          <div id="exam-word" class="exam-guest-word">BALLOON</div>
+
+          <div class="exam-verdict-row">
+            <button id="btn-call-in" class="btn-stamp-in">ADMIT</button>
+            <button id="btn-call-out" class="btn-stamp-out">TURN AWAY</button>
+          </div>
+        </div>
+
+        <!-- Post-Game Rule Reveal (clean editorial block, no heavy card) -->
+        <div id="result-panel" class="result-strip hidden">
+          <div class="result-topline">
+            <span id="result-badge" class="result-status">VIP ENTRY GRANTED</span>
+            <span class="sep">&middot;</span>
+            <span id="result-tier" class="result-rank">BACKSTAGE PASS</span>
+          </div>
+
+          <div id="reveal-title" class="reveal-title">Consecutive Double Letters</div>
+          <p id="reveal-desc" class="reveal-desc"></p>
+
+          <div class="result-actions-row">
+            <div class="next-night">
+              <span class="next-label">NEXT NIGHT IN</span>
+              <span id="countdown-timer" class="next-clock">--:--:--</span>
+            </div>
+            <div class="result-btns">
+              <button id="btn-share" class="btn-brass-flat">Copy Result</button>
+            </div>
+          </div>
+          <div id="share-toast" class="copy-toast hidden">Scorecard copied to clipboard.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Full-Height Physical Cream-Paper Door Ledger -->
+    <aside class="ledger-pane" aria-label="Bouncer Door Ledger">
+      <div class="ledger-brass-bar" aria-hidden="true">
+        <div class="brass-clasp"></div>
+      </div>
+
+      <div class="ledger-inner">
+        <div class="ledger-masthead">
+          <div>
+            <div class="ledger-kicker">OFFICIAL DOOR LOG</div>
+            <h2 class="ledger-heading">Guest Ledger</h2>
+          </div>
+          <div class="ledger-legend">Compare both columns to spot tonight’s rule.</div>
+        </div>
+
+        <div class="ledger-columns">
+          <div class="ledger-col col-admitted">
+            <div class="ledger-col-head">
+              <span>ADMITTED</span>
+              <span id="count-in" class="ledger-num">1</span>
+            </div>
+            <ul id="list-in" class="ledger-list"></ul>
+          </div>
+
+          <div class="ledger-col col-denied">
+            <div class="ledger-col-head">
+              <span>TURNED AWAY</span>
+              <span id="count-out" class="ledger-num">1</span>
+            </div>
+            <ul id="list-out" class="ledger-list"></ul>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="modal-help" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-sheet">
+      <button class="modal-x" data-close aria-label="Close">&times;</button>
+      <div class="modal-kicker">HOUSE RULES</div>
+      <h2 id="help-title" class="modal-heading">How to Beat the Gatekeeper</h2>
+
+      <ol class="rules-list">
+        <li>
+          <strong>One Secret Rule Every Night</strong>
+          <p>At midnight, the club switches to a new hidden word rule—based on spelling, letter patterns, or hidden words rather than meaning.</p>
+        </li>
+        <li>
+          <strong>Test the Door (Up to 15 Probes)</strong>
+          <p>You start with one guest who was <em>Admitted</em> and one who was <em>Turned Away</em>. Pitch single words to see how the bouncer logs them on the ledger.</p>
+        </li>
+        <li>
+          <strong>Pass the 5-Guest Door Check</strong>
+          <p>No multiple choice. When you think you know the rule, step up and judge <strong>5 tricky guests</strong> with zero mistakes. You get 2 checks per night.</p>
+        </li>
+      </ol>
+
+      <div class="rank-legend">
+        <span><strong>&le;3</strong> Backstage</span>
+        <span><strong>4&ndash;5</strong> VIP</span>
+        <span><strong>6&ndash;8</strong> Guest List</span>
+        <span><strong>9+</strong> Squeezed In</span>
+      </div>
+
+      <button class="btn-brass-flat full-width" data-close>Step Up to the Rope</button>
+      <p class="music-credit">
+        Music: “Smoky Lounge” by David Renda &mdash;
+        <a href="https://www.fesliyanstudios.com" target="_blank" rel="noopener noreferrer">FesliyanStudios.com</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div id="modal-stats" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-sheet">
+      <button class="modal-x" data-close aria-label="Close">&times;</button>
+      <div class="modal-kicker">PERSONAL DOSSIER</div>
+      <h2 id="stats-title" class="modal-heading">Your Door Record</h2>
+
+      <div class="stats-row">
+        <div class="stat-cell"><div id="stat-played" class="stat-num">0</div><div class="stat-cap">Nights</div></div>
+        <div class="stat-cell"><div id="stat-winrate" class="stat-num">0%</div><div class="stat-cap">Admitted</div></div>
+        <div class="stat-cell"><div id="stat-streak" class="stat-num">0</div><div class="stat-cap">Streak</div></div>
+        <div class="stat-cell"><div id="stat-max-streak" class="stat-num">0</div><div class="stat-cap">Best</div></div>
+      </div>
+
+      <div class="stat-foot">Average probes on entry: <strong id="stat-avg-probes">&mdash;</strong></div>
+      <button class="btn-outline-flat full-width" data-close>Close</button>
+    </div>
+  </div>
+
+  <!-- Archive Modal -->
+  <div id="modal-archive" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-sheet modal-wide">
+      <button class="modal-x" data-close aria-label="Close">&times;</button>
+      <div class="modal-kicker">PAST &amp; PRACTICE NIGHTS</div>
+      <h2 id="archive-title" class="modal-heading">Club Archive</h2>
+      <p class="modal-intro">Every day has one official Daily Challenge. Select any club below for practice.</p>
+      <div id="archive-list" class="archive-grid"></div>
+    </div>
+  </div>
+
+  <audio id="bg-music" src="assets/bg-music.mp3" loop preload="auto"></audio>
+
+  <script src="dictionary.js"></script>
+  <script src="rules.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
