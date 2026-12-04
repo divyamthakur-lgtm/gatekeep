@@ -578,7 +578,7 @@
     const tier = won ? getVipTier(probes.length, state.hintUsed) : 'BOUNCED';
     const hintMark = state.hintUsed ? ' 💡' : '';
     const outcome = won ? `🔓 ${tier} (${probes.length} probe${probes.length === 1 ? '' : 's'}${hintMark})` : '🚫 Bounced at the door';
-    return `GATEKEEP — Night #${state.nightNumber} 🍸\n${emojis}\n${outcome}`;
+    return `GATEKEEP — Night #${state.nightNumber} 🍸\n${emojis}\n${outcome}\nhttps://divyamthakur-lgtm.github.io/gatekeep/`;
   }
 
   function copyShare() {

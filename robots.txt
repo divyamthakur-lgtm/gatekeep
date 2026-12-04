@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://divyamthakur-lgtm.github.io/gatekeep/sitemap.xml
